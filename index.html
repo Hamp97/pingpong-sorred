@@ -37,7 +37,7 @@ h2{margin:6px 0 4px;font-size:26px} h3{margin:0 0 12px;font-size:18px}
 .sub{color:var(--muted);margin:0 0 16px}
 .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;border:1px solid var(--line)}
 .grid{display:grid;gap:16px}
-.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
 .muted{color:var(--muted)} .small{font-size:13px}
 .btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer;background:var(--navy);color:#fff}
 .btn:hover{background:var(--navy-2)}
@@ -480,6 +480,51 @@ tr.unr td{opacity:.75}
   body, main { background:#fff !important; margin:0 !important; padding:0 !important; }
   .gazette-paper { box-shadow:none !important; border:0 !important; padding:0 !important; max-width:100% !important; }
 }
+
+/* ---------- Mobile-first & Responsive Polish ---------- */
+button, .tile, .hlc, .pc { touch-action: manipulation; }
+@media (max-width: 680px) {
+  .hwrap { padding: 10px 14px; gap: 10px; }
+  .brand { font-size: 17px; }
+  .brand .dot { width: 30px; height: 30px; font-size: 15px; }
+  #gear { position: absolute; right: 14px; top: 10px; width: 34px; height: 34px; font-size: 15px; }
+  nav { width: 100%; margin-left: 0; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; gap: 6px; }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { white-space: nowrap; flex-shrink: 0; padding: 7px 12px; font-size: 13.5px; }
+  main { padding: 12px 12px 64px; }
+  .hero { padding: 18px 16px 14px; border-radius: 18px; margin-bottom: 14px; }
+  h2 { font-size: 22px; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .tile { padding: 12px 8px 10px; border-radius: 14px; }
+  .tile .av { width: 76px !important; height: 76px !important; }
+  .tile .nm { font-size: 14px; }
+  .tile.add { min-height: 120px; font-size: 13px; }
+  .confirm { padding: 14px 12px; bottom: 8px; border-radius: 16px; }
+  .vs { gap: 10px; }
+  .vs .side { gap: 8px; }
+  .vs .side .av { width: 52px !important; height: 52px !important; }
+  .vs .side .n { font-size: 16px; }
+  .vs .x { font-size: 18px; }
+  .actions .btn.big { width: 100%; justify-content: center; font-size: 17px; padding: 13px 18px; }
+  .spinbox { font-size: 15px; padding: 11px 12px; }
+  .metrics { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric { padding: 12px 14px; }
+  .metric .v { font-size: 22px; }
+  .hl { grid-template-columns: 1fr; gap: 10px; }
+  .mbox { padding: 16px; border-radius: 18px; max-height: 92vh; }
+  .wheel { width: min(360px, 84vw); padding: 8px; }
+  .wheel-ptr { width: 42px; height: 54px; top: -18px; }
+  .wheel-res { font-size: 20px; }
+  .wheel-odds span { font-size: 11px; padding: 3px 8px; }
+  .cel-title { font-size: clamp(28px, 8vw, 40px); }
+  .cel-av .av { width: 116px !important; height: 116px !important; }
+  .cel-name { font-size: 24px; }
+  .cel-chip { font-size: 20px; padding: 5px 12px; }
+  .gazette-top-meta { flex-wrap: wrap; gap: 6px; font-size: 9.5px; }
+  .gazette-h1 { font-size: 22px; }
+  .pcards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .pc .av { width: 96px !important; height: 96px !important; }
+}
 </style>
 </head>
 <body>
@@ -544,6 +589,9 @@ let BOUNTY_FEATURE = (typeof localStorage !== 'undefined' && localStorage.getIte
    Default YES: Hides total matches played and raw W-L counts; displays Win % and streaks instead.
    Requires password ('hampus123' or 'edp123') to disable. */
 let DISCREET_MODE = (typeof localStorage !== 'undefined' && localStorage.getItem('pp_discreet') === 'false') ? false : true;
+/* ---------- Ignore Spin the Wheel in MMR ----------
+   When true, all wheel modifiers (5x, 3x, noloss, reverse, split, double) are ignored in MMR calculation (pure Elo). */
+let IGNORE_WHEEL_MMR = (typeof localStorage !== 'undefined' && localStorage.getItem('pp_ignore_wheel') === 'true');
 const BOUNTY_STREAK_MIN = 5;       // win streak needed to trigger a bounty
 const BOUNTY_BONUS = 100;          // bonus MMR awarded for breaking the streak
 
@@ -552,17 +600,20 @@ const BOUNTY_BONUS = 100;          // bonus MMR awarded for breaking the streak
    Add/remove outcomes here. Each id must also be allowed by the
    check constraint on matches.spin in supabase-setup.sql.          */
 const WHEEL = [
-  { id:'5x',      label:'5× MMR MEGA WIN',             short:'5× MMR',    emoji:'💥', color:'#E5A000', weight:8, jackpot:true },
-  { id:'triple',  label:'Triple points for the winner', short:'3× points', emoji:'🔥', color:'#FF6A2B', weight:16 },
-  { id:'double',  label:'Double or Nothing',            short:'Double/Bust', emoji:'💣', color:'#D926A9', weight:12, gamble:true },
-  { id:'reverse', label:'The Uno Reverse (Steal Win)', short:'Uno Reverse', emoji:'🔄', color:'#10B981', weight:6, reverse:true },
-  { id:'split',   label:'Generous King (Split +25)',   short:'Split +25', emoji:'🤝', color:'#3B82F6', weight:10, split:true },
-  { id:'noloss',  label:'No points lost for the loser', short:'No loss',   emoji:'🛡️', color:'#17506A', weight:16 },
-  { id:'rematch', label:'Rematch (draw)',               short:'Rematch',   emoji:'🔁', color:'#16A36A', weight:16, draw:true },
-  { id:'decider', label:'One deciding ball (draw)',     short:'One ball',  emoji:'🎯', color:'#7C5CFF', weight:16, draw:true },
+  { id:'10x',       label:'10× MMR GODMODE!',            short:'10× MMR',     emoji:'💎', color:'#0284C7', weight:5,  jackpot:true },
+  { id:'swap',      label:'MMR SWAP! (Byt rating)',      short:'MMR SWAP',    emoji:'🔀', color:'#DC2626', weight:5,  extreme:true },
+  { id:'5x',        label:'5× MMR MEGA WIN',             short:'5× MMR',      emoji:'💥', color:'#E5A000', weight:10, jackpot:true },
+  { id:'nuke',      label:'3× NUKE (Both 3×)',           short:'3× NUKE',     emoji:'☢️', color:'#991B1B', weight:10, extreme:true },
+  { id:'robinhood', label:'Robin Hood (Steal 50 from #1)',short:'Robin Hood', emoji:'🏹', color:'#059669', weight:10, extreme:true },
+  { id:'reverse',   label:'The Uno Reverse (Steal Win)', short:'Uno Reverse', emoji:'🔄', color:'#10B981', weight:10, reverse:true },
+  { id:'double',    label:'Double or Nothing',           short:'Double/Bust', emoji:'💣', color:'#D926A9', weight:14, gamble:true },
+  { id:'triple',    label:'Triple points for the winner',short:'3× points',   emoji:'🔥', color:'#FF6A2B', weight:14 },
+  { id:'split',     label:'Generous King (Split +25)',   short:'Split +25',   emoji:'🤝', color:'#3B82F6', weight:6,  split:true },
+  { id:'noloss',    label:'No points lost for the loser',short:'No loss',     emoji:'🛡️', color:'#17506A', weight:8 },
+  { id:'decider',   label:'One deciding ball (draw)',    short:'One ball',    emoji:'🎯', color:'#7C5CFF', weight:8,  draw:true },
 ];
 const wheelItem = id => WHEEL.find(x=>x.id===id);
-const isDrawSpin = id => !!(wheelItem(id)?.draw);
+const isDrawSpin = id => id==='rematch' || id==='decider' || !!(wheelItem(id)?.draw);
 const GAME_TO = 11;
 function expected(a,b){ return 1/(1+Math.pow(10,(b-a)/400)); }
 function eloDeltas(wMmr,lMmr,wGames,lGames,even=false){
@@ -638,6 +689,11 @@ function spinTag(e){
   else if(e.spin==='double_take') label = '💣 Took Normal';
   else if(e.spin==='reverse') label = '🔄 Uno Reverse!';
   else if(e.spin==='split') label = '🤝 Split +25';
+  else if(e.spin==='10x') label = '💎 10× GODMODE!';
+  else if(e.spin==='swap') label = '🔀 MMR SWAP!';
+  else if(e.spin==='nuke') label = '☢️ 3× NUKE!';
+  else if(e.spin==='robinhood') label = '🏹 Robin Hood!';
+  else if(e.spin==='rematch') label = '🔁 Rematch';
   return `<span class="hstag spintag" title="Spin the wheel${e.draw?' – draw, MMR unchanged':''}">🎡 ${label}${e.draw?' · draw':''}</span>`;
 }
 const dWHtml=e=>e.unrated?'<span class="muted small">–</span>':`<span class="delta up">${sgn(e.dW)}</span>`;
@@ -774,13 +830,32 @@ function compute(){
     if(isHS){ W.hsW++; L.hsL++; }
     if(unrated){ E.push({...m,hs:true,unrated:true,pW:.5,dW:0,dL:0,wBefore:W.mmr,lBefore:L.mmr,wAfter:W.mmr,lAfter:L.mmr,idx:E.length+1}); continue; }
     let {pW,dW,dL}=eloDeltas(W.mmr,L.mmr,W.games,L.games,isHS);
-    if(spin==='5x') dW*=5;              // wheel: 5x MMR jackpot for winner
-    if(spin==='triple') dW*=3;          // wheel: winner gets 3x
-    if(spin==='noloss') dL=0;           // wheel: loser drops 0
-    if(spin==='reverse'){ const tmp=dW; dW=dL; dL=tmp; } // uno reverse: winner drops, loser steals win!
-    if(spin==='split'){ dW=25; dL=25; } // generous king: both gain +25
-    if(spin==='double_win') dW*=4;      // gambled & won 4x!
-    if(spin==='double_bust') dW=0;      // gambled & lost, 0 gain
+    if(!IGNORE_WHEEL_MMR){
+      if(spin==='10x') dW*=10;            // wheel: 10x GODMODE jackpot!
+      if(spin==='5x') dW*=5;              // wheel: 5x MMR jackpot for winner
+      if(spin==='triple') dW*=3;          // wheel: winner gets 3x
+      if(spin==='nuke'){ dW*=3; dL*=3; }  // wheel: 3x for BOTH winner and loser!
+      if(spin==='noloss') dL=0;           // wheel: loser drops 0
+      if(spin==='reverse'){ const tmp=dW; dW=dL; dL=tmp; } // uno reverse: winner drops, loser steals win!
+      if(spin==='split'){ dW=25; dL=25; } // generous king: both gain +25
+      if(spin==='double_win') dW*=4;      // gambled & won 4x!
+      if(spin==='double_bust') dW=0;      // gambled & lost, 0 gain
+      if(spin==='swap'){
+        if(W.mmr < L.mmr){ const gap=L.mmr-W.mmr; dW=gap; dL=-gap; }
+        else { dW+=100; }
+      }
+      if(spin==='robinhood'){
+        const leadId = Object.keys(R).filter(id=>R[id].games>=PROVISIONAL).sort((a,b)=>R[b].mmr-R[a].mmr)[0];
+        if(leadId && leadId!==m.winner_id && leadId!==m.loser_id){
+          R[leadId].mmr -= 50; dW += 50;
+          if(now-new Date(m.played_at)<WEEK) R[leadId].d7 -= 50;
+        } else if(leadId === m.loser_id){
+          dL -= 50; dW += 50;
+        } else {
+          dL += 50; // leader won, Robin Hood gives +50 charity to loser!
+        }
+      }
+    }
     const hadBounty = BOUNTY_FEATURE && L.streak >= BOUNTY_STREAK_MIN;
     if(hadBounty && !isDrawSpin(spin)) dW += BOUNTY_BONUS;
     const e={...m,hs:isHS,pW,dW,dL,bounty:hadBounty?BOUNTY_BONUS:0,wBefore:W.mmr,lBefore:L.mmr,idx:E.length+1};
@@ -926,13 +1001,24 @@ async function saveMatch(spin=null){
   if(hadBounty) d.dW += BOUNTY_BONUS;
 
   if(isDraw){ d.dW = 0; d.dL = 0; }
+  else if(spin==='10x') d.dW *= 10;
   else if(spin==='5x') d.dW *= 5;
   else if(spin==='triple') d.dW *= 3;
+  else if(spin==='nuke'){ d.dW *= 3; d.dL *= 3; }
   else if(spin==='noloss') d.dL = 0;
   else if(spin==='reverse'){ const tmp = d.dW; d.dW = d.dL; d.dL = tmp; }
   else if(spin==='split'){ d.dW = 25; d.dL = 25; }
   else if(spin==='double_win') d.dW *= 4;
   else if(spin==='double_bust') d.dW = 0;
+  else if(spin==='swap'){
+    if(Rw.mmr < Rl.mmr){ const gap=Rl.mmr-Rw.mmr; d.dW=gap; d.dL=-gap; }
+    else { d.dW+=100; }
+  }
+  else if(spin==='robinhood'){
+    const leadId = Object.keys(state.R).filter(id=>state.R[id].games>=PROVISIONAL).sort((a,b)=>state.R[b].mmr-state.R[a].mmr)[0];
+    if(leadId && leadId!==w.id){ d.dW += 50; if(leadId===l.id) d.dL -= 50; }
+    else { d.dL += 50; }
+  }
 
   const sp = spin && wheelItem(spin);
   try{
@@ -1027,7 +1113,7 @@ function renderDash(){
 
   // Hall of Wheel Fame
   const wheelMatches = E.filter(e => e.spin);
-  const jackpots = wheelMatches.filter(e => e.spin==='5x' || e.spin==='double_win');
+  const jackpots = wheelMatches.filter(e => e.spin==='10x' || e.spin==='5x' || e.spin==='double_win' || e.spin==='swap');
   const reverses = wheelMatches.filter(e => e.spin==='reverse');
   const rematches = wheelMatches.filter(e => e.spin==='rematch' || e.spin==='decider');
   const gambles = wheelMatches.filter(e => e.spin && e.spin.startsWith('double_'));
@@ -1091,7 +1177,7 @@ function renderDash(){
   if(!mu.a||!P(mu.a)) mu.a=(rk[0]||opts[0])?.id; if(!mu.b||!P(mu.b)||mu.b===mu.a) mu.b=(rk[1]&&rk[1].id!==mu.a?rk[1]:opts.find(p=>p.id!==mu.a))?.id;
   const optHtml=sel=>opts.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)} (${R[p.id].mmr})</option>`).join('');
 
-  $('#v-dash').innerHTML=`<div class="row" style="justify-content:space-between"><h2>Dashboard</h2>${teamSeg('chartSel=null;renderDash()')}</div><p class="sub">Ratings use Elo MMR, starting at ${START_MMR}. Beat someone better than you and you gain more points.${teams().length>1?' Everyone shares one MMR pool, so office vs warehouse games count too.':''}</p>
+  $('#v-dash').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:10px"><h2>Dashboard</h2><div class="row" style="gap:8px;flex-wrap:wrap">${teamSeg('chartSel=null;renderDash()')}<button class="btn ${IGNORE_WHEEL_MMR?'primary':'ghost'}" style="padding:7px 12px;font-size:13px" onclick="toggleIgnoreWheel(!IGNORE_WHEEL_MMR)" title="Växla mellan MMR med eller utan Spin the Wheel-effekter">${IGNORE_WHEEL_MMR?'📐 Ren MMR (hjul ignorerat)':'🎡 MMR inkl. Spin the Wheel'}</button></div></div><p class="sub">Ratings use Elo MMR, starting at ${START_MMR}. Beat someone better than you and you gain more points.${teams().length>1?' Everyone shares one MMR pool, so office vs warehouse games count too.':''}</p>
   <div class="metrics">
     ${DISCREET_MODE ? `
       <div class="metric"><div class="l">League Status</div><div class="v" style="font-size:24px">Active 🏓</div><div class="l" style="text-transform:none">Sörred Tour</div></div>
@@ -1482,10 +1568,23 @@ function openSettings(){
         🕶️ <b>Discreet Mode (Standard)</b> <span class="small muted">(döljer matchantal & visar enbart Win % och sviter · kräver lösenord för att låsa upp)</span>
       </label>
     </div>
+    <div style="margin-bottom:14px">
+      <label class="hstoggle ${IGNORE_WHEEL_MMR?'on':''}" style="cursor:pointer">
+        <input type="checkbox" id="cfgIgnoreWheel" ${IGNORE_WHEEL_MMR?'checked':''} onchange="toggleIgnoreWheel(this.checked)">
+        📐 <b>Ren MMR (ignorera Spin the Wheel)</b> <span class="small muted">(räknar alla hjulmatcher som vanliga 1×-matcher i tabellen)</span>
+      </label>
+    </div>
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
     <div class="row"><button class="btn ghost" onclick="exportJson()">⬇️ Download backup (JSON)</button>
     ${store.mode==='demo'?`<button class="btn ghost" onclick="store.reset();location.reload()">Reload sample data</button><button class="btn danger" onclick="if(confirm('Remove all demo data?')){store.clear();location.reload()}">Start empty</button>`:''}</div>
     <p class="small muted" style="margin-top:16px">MMR: Elo, start ${START_MMR}. K = 160 for the first 5 games, 128 up to 15 games, then 96 (each match uses the average of both players' K). In a normal game the winner gains exactly what the loser drops. Spin the wheel: 🔥 3× points for the winner, 🛡️ no loss for the loser, or 🔁/🎯 a draw with no MMR change. Players with fewer than ${PROVISIONAL} games are “provisional”. Head start: games to ${GAME_TO}, the lower-rated player gets enough points for ~50/50. Head-start games ${HEADSTART_RATED?'count for MMR as a 50/50 game':'don\'t change MMR'}.</p>`);
+}
+function toggleIgnoreWheel(v){
+  IGNORE_WHEEL_MMR = !!v;
+  try{ localStorage.setItem('pp_ignore_wheel', IGNORE_WHEEL_MMR ? 'true' : 'false'); }catch(e){}
+  compute();
+  renderView();
+  toast(IGNORE_WHEEL_MMR ? '📐 Ren MMR aktiv (Spin the Wheel-bonusar ignoreras)' : '🎡 Spin the Wheel-bonusar inkluderade i MMR');
 }
 function toggleDiscreet(v){
   if(!v){ // Trying to turn OFF discreet mode (reveal full match history)
@@ -1910,10 +2009,14 @@ function wheelSvg(){
       : `<path d="M${C},${C} L${x0},${y0} A${R},${R} 0 ${span>180?1:0} 1 ${x1},${y1} Z" fill="${x.color}" stroke="#ffffff" stroke-width="3.5"/>`;
     x._a0=a0; x._span=span; a0=a1;
     const isJp = !!x.jackpot;
+    const narrow = span < 20;
     return shape+`<g transform="rotate(${mid.toFixed(2)} ${C} ${C})">
-      <text x="${C}" y="${C-R+48}" text-anchor="middle" font-size="${isJp?38:32}">${x.emoji}</text>
-      <text x="${C}" y="${C-R+78}" text-anchor="middle" font-size="${isJp?19:16.5}" font-weight="900" fill="#fff" font-family="Outfit,Inter,sans-serif" filter="drop-shadow(0 2px 4px rgba(0,0,0,.7))">${esc(x.short)}</text>
-      ${isJp?`<text x="${C}" y="${C-R+98}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#FFF275" font-family="Outfit,Inter,sans-serif" letter-spacing="1">JACKPOT</text>`:''}
+      <text x="${C}" y="${C-R+(narrow?32:44)}" text-anchor="middle" font-size="${narrow?22:isJp?34:28}">${x.emoji}</text>
+      ${narrow
+        ? `<text x="${C}" y="${C-R+92}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" font-family="Outfit,Inter,sans-serif" transform="rotate(-90 ${C} ${C-R+92})" filter="drop-shadow(0 1px 3px rgba(0,0,0,.8))">${esc(x.short)}</text>`
+        : `<text x="${C}" y="${C-R+72}" text-anchor="middle" font-size="${isJp?17:14.5}" font-weight="900" fill="#fff" font-family="Outfit,Inter,sans-serif" filter="drop-shadow(0 2px 4px rgba(0,0,0,.7))">${esc(x.short)}</text>
+           ${isJp?`<text x="${C}" y="${C-R+90}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#FFF275" font-family="Outfit,Inter,sans-serif" letter-spacing="1">JACKPOT</text>`:''}`
+      }
     </g>`;
   }).join('');
 
@@ -2252,7 +2355,12 @@ function renderMMR(){
   const gapRows=[0,100,200,300,400].map(g=>{ const fav=eloDeltas(START_MMR+g,START_MMR,20,20), dog=eloDeltas(START_MMR,START_MMR+g,20,20);
     return `<tr><td>${g}</td><td>${pct(fav.pW)}</td><td>+${fav.dW}</td><td><b>+${dog.dW}</b></td></tr>`; }).join('');
   const tot=WHEEL.reduce((s,x)=>s+x.weight,0);
-  const wheelTxt={'5x':'💥 JACKPOT! Vinnaren får 5× normal MMR. Förloraren tappar som vanligt.',
+  const wheelTxt={'10x':'💎 GODMODE! Vinnaren får hela 10× normal MMR! Förloraren tappar som vanligt.',
+    swap:'🔀 KAOS! Om vinnaren har lägre MMR än förloraren byter de MMR rakt av! (Annars +100 bonus).',
+    '5x':'💥 JACKPOT! Vinnaren får 5× normal MMR. Förloraren tappar som vanligt.',
+    nuke:'☢️ ALL-IN! Både vinnaren och förloraren får 3× MMR-ändring (+3× / −3×)!',
+    robinhood:'🏹 SKATT PÅ ETTAN! Stjäl 50 MMR direkt från ligaledaren (#1) och ger till vinnaren!',
+    fika:'☕ FIKA-STRAFFET! Vanlig MMR, men förloraren är officiellt skyldig vinnaren en kaffe/fika!',
     triple:'🔥 Vinnaren får 3× normal MMR. Förloraren tappar som vanligt.',
     double:'💣 Vinnaren väljer: ta normal vinst ELLER satsa på myntkast för 4× MMR vs 0 MMR!',
     reverse:'🔄 Uno Reverse! Förloraren stjäl vinsten och poängen, vinnaren tappar!',
@@ -2325,6 +2433,28 @@ function celebrate(o){
   } else if(o.spin==='double_win'){
     eyebrow = '💣 4× DOUBLE WIN!';
     title = 'Jackpot bärgad!';
+    mmrChips = `<span class="cel-chip up" data-cel="${o.dW}">+0</span><span class="cel-chip down">${lFirst} ${o.dL}</span>`;
+  } else if(o.spin==='10x'){
+    eyebrow = '💎 10× MMR GODMODE!';
+    title = 'TOTAL MASSAKER!';
+    mmrChips = `<span class="cel-chip up" data-cel="${o.dW}">+0</span><span class="cel-chip down">${lFirst} ${o.dL}</span>`;
+  } else if(o.spin==='swap'){
+    eyebrow = '🔀 MMR SWAP!';
+    title = 'Platsbyte i tabellen!';
+    mmrChips = `<span class="cel-chip up" data-cel="${o.dW}">+0</span><span class="cel-chip down">${lFirst} ${o.dL}</span>`;
+  } else if(o.spin==='nuke'){
+    eyebrow = '☢️ 3× NUKE – ALL-IN!';
+    title = 'Dubbel krasch!';
+    mmrChips = `<span class="cel-chip up" data-cel="${o.dW}">+0</span><span class="cel-chip down">${lFirst} ${o.dL}</span>`;
+  } else if(o.spin==='robinhood'){
+    eyebrow = '🏹 ROBIN HOOD!';
+    title = 'Skatt på ettan!';
+    const lChip = o.dL >= 0 ? `<span class="cel-chip up">${lFirst} +${o.dL}</span>` : `<span class="cel-chip down">${lFirst} ${o.dL}</span>`;
+    mmrChips = `<span class="cel-chip up" data-cel="${o.dW}">+0</span>${lChip}`;
+  } else if(o.spin==='fika'){
+    eyebrow = '☕ FIKA-STRAFFET!';
+    title = 'Kaffe på ingång!';
+    calls.push(`☕ ${esc(l.name.split(' ')[0])} är skyldig ${esc(w.name.split(' ')[0])} en fika!`);
     mmrChips = `<span class="cel-chip up" data-cel="${o.dW}">+0</span><span class="cel-chip down">${lFirst} ${o.dL}</span>`;
   } else if(o.dW!=null){
     const loserChip = o.dL===0
