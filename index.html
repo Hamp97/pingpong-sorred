@@ -1109,6 +1109,7 @@ function openHSCalc(a,b){
 function renderDash(){
   const R=state.R, E=state.E, rk=ranked().filter(inTeam);
   const s2Started = Date.now() >= SEASON2_START.getTime();
+  const showWheelUI = SPIN_WHEEL_ENABLED || currentSeason===1;
   const seasonBtn = currentSeason===2
     ? `<button class="btn ghost" style="padding:7px 12px;font-size:13px" onclick="switchSeason(1)">${season1Unlocked?'📜 Visa Säsong 1':'🔒 Visa Säsong 1'}</button>`
     : `<button class="btn primary" style="padding:7px 12px;font-size:13px" onclick="switchSeason(2)">🚀 Tillbaka till Säsong 2</button>`;
@@ -1217,7 +1218,6 @@ function renderDash(){
   if(!mu.a||!P(mu.a)) mu.a=(rk[0]||opts[0])?.id; if(!mu.b||!P(mu.b)||mu.b===mu.a) mu.b=(rk[1]&&rk[1].id!==mu.a?rk[1]:opts.find(p=>p.id!==mu.a))?.id;
   const optHtml=sel=>opts.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)} (${R[p.id].mmr})</option>`).join('');
 
-  const showWheelUI = SPIN_WHEEL_ENABLED || currentSeason===1;
   const seasonBadge = currentSeason===2
     ? `<span class="badge" style="background:#fff1e9;color:#c2410c;font-size:12px">🏆 Säsong 2 · Startade 27 nov</span>`
     : `<span class="badge" style="background:#e6ecf7;color:var(--navy);font-size:12px">📜 Säsong 1 (arkiv)</span>`;
