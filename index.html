@@ -595,7 +595,7 @@ let IGNORE_WHEEL_MMR = (typeof localStorage !== 'undefined' && localStorage.getI
 /* ---------- Seasons & Spin the Wheel visibility ----------
    Season 2 starts today (27 Nov 2026). Season 1 data is kept in Supabase (password-protected).
    SPIN_WHEEL_ENABLED = true keeps Spin the Wheel active. */
-const SEASON2_START = new Date('2026-11-27T16:00:00');
+const SEASON2_START = new Date('2026-11-27T17:00:00+01:00');
 let currentSeason = 2;
 let season1Unlocked = false;
 let SPIN_WHEEL_ENABLED = (typeof localStorage !== 'undefined' && localStorage.getItem('pp_wheel') !== 'false');
@@ -1112,29 +1112,18 @@ function renderDash(){
   const seasonBtn = currentSeason===2
     ? `<button class="btn ghost" style="padding:7px 12px;font-size:13px" onclick="switchSeason(1)">${season1Unlocked?'📜 Visa Säsong 1':'🔒 Visa Säsong 1'}</button>`
     : `<button class="btn primary" style="padding:7px 12px;font-size:13px" onclick="switchSeason(2)">🚀 Tillbaka till Säsong 2</button>`;
-  if(!E.length){
-    $('#v-dash').innerHTML = currentSeason===2
-      ? `<div class="row" style="justify-content:space-between;align-items:center;gap:10px"><h2>Dashboard · Säsong 2</h2><div class="row" style="gap:8px">${seasonBtn}</div></div>
-         <div class="hero" style="margin-top:12px">
-           <div class="hero-eyebrow">Ny säsong · Sörred World Tour</div>
-           <h2>🚀 Säsong 2 är igång!</h2>
-           <p class="sub">Alla spelare börjar på <b>${START_MMR} MMR</b> med blankt papper. All data från Säsong 1 finns sparad i bakgrunden (lösenordsskyddad).</p>
-           <div class="actions" style="justify-content:flex-start;margin-top:14px">
-             <button class="btn primary" onclick="show('play')">🏓 Logga match</button>
-             <button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.35)" onclick="switchSeason(1)">🔒 Öppna Säsong 1</button>
-           </div>
-         </div>
-         <div class="card"><h3>👥 Spelare redo för Säsong 2 (${rk.length})</h3>
-           <div class="tblwrap"><table><tr><th>Spelare</th><th>Start-MMR</th></tr>
-           ${rk.map(p=>`<tr><td><div class="pl">${avatar(p,36)}${esc(p.name)}</div></td><td class="mmr">${START_MMR}</td></tr>`).join('')}
-           </table></div>
-         </div>`
-      : `<div class="row" style="justify-content:space-between"><h2>Dashboard · Säsong 1</h2>${seasonBtn}</div><div class="card empty">Inga matcher i Säsong 1.</div>`;
-    return;
-  }
+  const emptyBanner = !E.length && currentSeason===2 ? `
+    <div class="hero" style="margin:12px 0 16px">
+      <div class="hero-eyebrow">Ny säsong · Sörred World Tour</div>
+      <h2>🚀 Säsong 2 är igång!</h2>
+      <p class="sub">Alla spelare börjar på <b>${START_MMR} MMR</b> med blankt papper. All data från Säsong 1 finns sparad i bakgrunden (lösenordsskyddad).</p>
+      <div class="actions" style="justify-content:flex-start;margin-top:14px">
+        <button class="btn primary" onclick="show('play')">🏓 Logga första matchen</button>
+      </div>
+    </div>` : '';
   const WEEK=7*864e5, now=Date.now();
   const thisWeek=E.filter(e=>now-new Date(e.played_at)<WEEK).length;
-  const peakAll=Math.max(...Object.values(R).map(r=>r.peak));
+  const peakAll=Math.max(START_MMR,...Object.values(R).map(r=>r.peak));
   const peakP=state.players.find(p=>R[p.id].peak===peakAll);
 
   // highlights
@@ -1152,14 +1141,14 @@ function renderDash(){
   }
   const hl=[];
   const card=(e,t,p,b,s)=>`<div class="hlc" ${p?`onclick="openProfile('${p.id}')"`:''}><div class="e">${e}</div>${p?avatar(p,58):''}<div><div class="t">${t}</div><div class="b">${b}</div><div class="s">${s}</div></div></div>`;
-  if(top) hl.push(card('👑','Number one',top,esc(top.name),`${R[top.id].mmr} MMR`));
+  if(E.length && top) hl.push(card('👑','Number one',top,esc(top.name),`${R[top.id].mmr} MMR`));
   if(hot&&R[hot.id].streak>=2) hl.push(card('🔥','On fire',hot,esc(hot.name),`${R[hot.id].streak} wins in a row`));
   if(cold&&R[cold.id].streak<=-2) hl.push(card('🥶','Ice cold',cold,esc(cold.name),`${-R[cold.id].streak} losses in a row`));
   if(climber&&R[climber.id].d7>0) hl.push(card('📈','Climber of the week',climber,esc(climber.name),`${sgn(R[climber.id].d7)} MMR last 7 days`));
   if(faller&&R[faller.id].d7<0) hl.push(card('📉','Rough week',faller,esc(faller.name),`${R[faller.id].d7} MMR last 7 days`));
   if(upset&&upset.pW<0.5) hl.push(card('😱','Biggest upset',P(upset.winner_id),esc(P(upset.winner_id).name)+' beat '+esc(P(upset.loser_id).name),`Only ${pct(upset.pW)} to win · ${fmtDate(upset.played_at)}`));
   if(rival) hl.push(card('⚔️','Fiercest rivalry',null,esc(P(rival.a).name)+' vs '+esc(P(rival.b).name),`${rival.n} games · ${wins(rival.a,rival.b)}–${wins(rival.b,rival.a)}`));
-  if(bestStreak) hl.push(card('🏆','Longest win streak ever',bestStreak,esc(bestStreak.name),`${R[bestStreak.id].bestW} straight wins`));
+  if(bestStreak && R[bestStreak.id].bestW>0) hl.push(card('🏆','Longest win streak ever',bestStreak,esc(bestStreak.name),`${R[bestStreak.id].bestW} straight wins`));
   if(active && !DISCREET_MODE) hl.push(card('🏓','Most games',active,esc(active.name),`${R[active.id].games} games played`));
 
   // Hall of Wheel Fame
@@ -1207,7 +1196,7 @@ function renderDash(){
       <td><div class="pl">${avatar(p,50)}${esc(p.name)} ${p.team&&!teamFilter&&teams().length>1?`<span class="teamtag">${esc(p.team)}</span>`:''} ${prov?`<span class="prov" title="Fewer than ${PROVISIONAL} games">${PROVISIONAL-r.games} game${PROVISIONAL-r.games>1?'s':''} to go</span>`:''}</div></td>
       <td class="mmr">${r.mmr}</td>
       <td>${r.d7?`<span class="delta ${r.d7>0?'up':'down'}">${sgn(r.d7)}</span>`:'<span class="muted">–</span>'}</td>
-      ${DISCREET_MODE?'':`<td>${r.w}–${r.l}</td>`}<td><div class="wr"><div class="wrb"><span style="width:${Math.round(r.w/r.games*100)}%"></span></div><small>${pct(r.w/r.games)}</small></div></td>
+      ${DISCREET_MODE?'':`<td>${r.w}–${r.l}</td>`}<td>${r.games?`<div class="wr"><div class="wrb"><span style="width:${Math.round(r.w/r.games*100)}%"></span></div><small>${pct(r.w/r.games)}</small></div>`:'<span class="muted">–</span>'}</td>
       <td>${streakHtml(r.streak)}</td><td>${formHtml(r.form)}</td>
       <td class="small">W${r.bestW} / L${r.bestL}</td><td class="small">${r.peak}</td></tr>`;
   }).join('');
@@ -1233,6 +1222,7 @@ function renderDash(){
     ? `<span class="badge" style="background:#fff1e9;color:#c2410c;font-size:12px">🏆 Säsong 2 · Startade 27 nov</span>`
     : `<span class="badge" style="background:#e6ecf7;color:var(--navy);font-size:12px">📜 Säsong 1 (arkiv)</span>`;
   $('#v-dash').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div class="row" style="gap:10px;align-items:center"><h2>Dashboard</h2>${seasonBadge}</div><div class="row" style="gap:8px;flex-wrap:wrap">${teamSeg('chartSel=null;renderDash()')}${showWheelUI?`<button class="btn ${IGNORE_WHEEL_MMR?'primary':'ghost'}" style="padding:7px 12px;font-size:13px" onclick="toggleIgnoreWheel(!IGNORE_WHEEL_MMR)" title="Växla mellan MMR med eller utan Spin the Wheel-effekter">${IGNORE_WHEEL_MMR?'📐 Ren MMR (hjul ignorerat)':'🎡 MMR inkl. Spin the Wheel'}</button>`:''}${seasonBtn}</div></div><p class="sub">${currentSeason===2?'<b>Säsong 2 är igång!</b> ':''}Ratings use Elo MMR, starting at ${START_MMR}. Beat someone better than you and you gain more points.${teams().length>1?' Everyone shares one MMR pool, so office vs warehouse games count too.':''}</p>
+  ${emptyBanner}
   <div class="metrics">
     ${DISCREET_MODE ? `
       <div class="metric"><div class="l">League Status</div><div class="v" style="font-size:24px">Active 🏓</div><div class="l" style="text-transform:none">Sörred Tour</div></div>
@@ -1276,7 +1266,7 @@ function renderDash(){
     <div class="card"><h3>🔮 Matchup predictor</h3>
       <div class="mu"><select id="muA" onchange="mu.a=this.value;renderMatchup()">${optHtml(mu.a)}</select><b>vs</b><select id="muB" onchange="mu.b=this.value;renderMatchup()">${optHtml(mu.b)}</select></div>
       <div id="muRes"></div></div>
-    <div class="card recent"><h3>🕘 Latest matches</h3><ul>${recent}</ul></div>
+    <div class="card recent"><h3>🕘 Latest matches</h3>${recent?`<ul>${recent}</ul>`:'<div class="muted small">Inga matcher loggade ännu i denna säsong.</div>'}</div>
   </div>
   ${hsCard()}
   <div class="card" style="margin-bottom:16px"><h3>📈 MMR over time</h3><div id="dashChart"></div></div>
@@ -1294,7 +1284,7 @@ function podium(rk){
     return `<div class="pod ${['p1','p2','p3'][i]}" onclick="openProfile('${p.id}')">
       <div class="pod-av">${avatar(p,i===0?150:118)}<span class="pod-medal">${['🥇','🥈','🥉'][i]}</span></div>
       <div class="pod-name">${esc(p.name)}</div><div class="pod-mmr"><b data-count="${r.mmr}">${r.mmr}</b> <span>MMR</span></div>
-      <div class="pod-sub">${DISCREET_MODE?`${pct(r.w/r.games)} · ${streakHtml(r.streak)}`:`${r.w}–${r.l} · ${streakHtml(r.streak)}`}</div>
+      <div class="pod-sub">${DISCREET_MODE?`${r.games?pct(r.w/r.games):'–'} · ${streakHtml(r.streak)}`:`${r.w}–${r.l} · ${streakHtml(r.streak)}`}</div>
       <div class="pod-block">${i+1}</div></div>`;}).join('')}</div>
   <p class="podnote ${PROVISIONAL<=1?'hidden':''}">Podium and ranking need at least ${PROVISIONAL} games.${notYet.length?` Not ranked yet: ${notYet.map(p=>`<b>${esc(p.name)}</b> (${PROVISIONAL-state.R[p.id].games} to go)`).join(', ')}.`:''}</p>`;
 }
